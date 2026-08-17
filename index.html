@@ -1,0 +1,778 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Por duas retas paralelas passa um único plano</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@500;600;700&family=IBM+Plex+Mono:wght@400;500;600&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink-deep:#0a2140;
+    --ink-mid:#0d2c52;
+    --ink-light:#123a68;
+    --grid-line:rgba(234,242,255,0.055);
+    --paper-line:#eaf2ff;
+    --paper-line-dim:rgba(234,242,255,0.45);
+    --cyan:#7fc4ff;
+    --amber:#f2b705;
+    --amber-dim:rgba(242,183,5,0.18);
+    --red:#e5484d;
+    --ok:#5fd0a0;
+    --panel:#0e2f57;
+    --panel-border:rgba(234,242,255,0.14);
+  }
+  *{box-sizing:border-box;}
+  html,body{margin:0;padding:0;}
+  body{
+    background-color:var(--ink-deep);
+    min-height:100vh;
+    font-family:'Inter',sans-serif;
+    color:var(--paper-line);
+    background-image:
+      radial-gradient(1200px 700px at 15% -10%, #123a68 0%, transparent 60%),
+      repeating-linear-gradient(0deg, var(--grid-line) 0 1px, transparent 1px 28px),
+      repeating-linear-gradient(90deg, var(--grid-line) 0 1px, transparent 1px 28px);
+  }
+  .wrap{
+    max-width:980px;
+    margin:0 auto;
+    padding:28px 20px 80px;
+  }
+  header.top{
+    display:flex;
+    justify-content:space-between;
+    align-items:flex-end;
+    gap:16px;
+    border-bottom:1px solid var(--panel-border);
+    padding-bottom:16px;
+    margin-bottom:22px;
+    flex-wrap:wrap;
+  }
+  .sheet-label{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:.12em;
+    color:var(--cyan);
+    text-transform:uppercase;
+    margin-bottom:6px;
+  }
+  h1{
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:600;
+    font-size:clamp(20px,3.4vw,30px);
+    margin:0;
+    line-height:1.25;
+  }
+  .subtitle{
+    font-family:'Inter',sans-serif;
+    font-size:13px;
+    color:var(--paper-line-dim);
+    margin-top:6px;
+  }
+  .tabs{
+    display:flex;
+    gap:6px;
+    flex-wrap:wrap;
+  }
+  .tab{
+    width:30px;height:30px;
+    border-radius:4px;
+    border:1px solid var(--panel-border);
+    display:flex;align-items:center;justify-content:center;
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    color:var(--paper-line-dim);
+    background:transparent;
+    transition:all .25s ease;
+  }
+  .tab.done{ background:var(--amber); border-color:var(--amber); color:var(--ink-deep); font-weight:600;}
+  .tab.current{ border-color:var(--cyan); color:var(--cyan); box-shadow:0 0 0 3px rgba(127,196,255,0.15);}
+
+  .scene-eyebrow{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:var(--cyan);
+    margin-bottom:6px;
+  }
+  .scene-title{
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:600;
+    font-size:clamp(18px,2.6vw,24px);
+    margin:0 0 18px 0;
+  }
+
+  .board{
+    background:linear-gradient(180deg, var(--panel), #0b2748);
+    border:1px solid var(--panel-border);
+    border-radius:10px;
+    padding:14px;
+    margin-bottom:22px;
+    position:relative;
+    overflow:hidden;
+  }
+  .board svg{
+    width:100%;
+    height:auto;
+    display:block;
+  }
+  .board::before{
+    content:"";
+    position:absolute; inset:0;
+    background-image:
+      repeating-linear-gradient(0deg, rgba(234,242,255,0.035) 0 1px, transparent 1px 22px),
+      repeating-linear-gradient(90deg, rgba(234,242,255,0.035) 0 1px, transparent 1px 22px);
+    pointer-events:none;
+  }
+
+  .diagram-group{
+    transition:opacity .5s ease;
+  }
+  .diagram-group.hidden{ opacity:0; pointer-events:none; }
+
+  .legend-panel{
+    background:var(--panel);
+    border:1px solid var(--panel-border);
+    border-radius:10px;
+    padding:20px 22px;
+    margin-bottom:18px;
+  }
+  .legend-text{
+    font-size:16px;
+    line-height:1.9;
+    font-family:'Inter',sans-serif;
+  }
+
+  .blank{
+    display:inline-flex;
+    align-items:center;
+    justify-content:center;
+    min-width:64px;
+    padding:2px 10px;
+    margin:0 3px;
+    border-bottom:2px solid var(--cyan);
+    border-radius:4px 4px 0 0;
+    background:rgba(127,196,255,0.08);
+    font-family:'IBM Plex Mono',monospace;
+    font-size:14.5px;
+    color:var(--paper-line-dim);
+    cursor:pointer;
+    transition:all .2s ease;
+    vertical-align:baseline;
+  }
+  .blank.filled{
+    color:var(--ink-deep);
+    background:var(--amber);
+    border-bottom-color:var(--amber);
+    font-weight:600;
+  }
+  .blank.correct{
+    background:var(--ok);
+    border-bottom-color:var(--ok);
+    color:#06301f;
+  }
+  .blank.wrong{
+    background:var(--red);
+    border-bottom-color:var(--red);
+    color:#fff;
+    animation:shake .35s ease;
+  }
+  @keyframes shake{
+    0%,100%{transform:translateX(0);}
+    25%{transform:translateX(-4px);}
+    75%{transform:translateX(4px);}
+  }
+
+  .bank-label{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:11px;
+    letter-spacing:.1em;
+    text-transform:uppercase;
+    color:var(--paper-line-dim);
+    margin:4px 0 10px;
+  }
+  .word-bank{
+    display:flex;
+    flex-wrap:wrap;
+    gap:8px;
+    margin-bottom:20px;
+    min-height:40px;
+  }
+  .chip{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:14px;
+    background:transparent;
+    border:1px solid var(--panel-border);
+    color:var(--paper-line);
+    padding:7px 14px;
+    border-radius:20px;
+    cursor:grab;
+    transition:border-color .2s ease, color .2s ease, opacity .2s ease, transform .2s ease;
+    touch-action:none;
+    user-select:none;
+    -webkit-user-select:none;
+  }
+  .chip:hover{ border-color:var(--cyan); color:var(--cyan); }
+  .chip.used{ opacity:0; pointer-events:none; transform:scale(.8); }
+  .chip.dragging{
+    position:fixed;
+    z-index:999;
+    pointer-events:none;
+    border-color:var(--amber);
+    color:var(--ink-deep);
+    background:var(--amber);
+    box-shadow:0 8px 22px rgba(0,0,0,0.35);
+    transform:scale(1.05) rotate(-2deg);
+  }
+  .blank.drag-over{
+    background:var(--amber-dim);
+    border-bottom-color:var(--amber);
+    box-shadow:0 0 0 2px rgba(242,183,5,0.35) inset;
+  }
+
+  .controls{
+    display:flex;
+    justify-content:space-between;
+    align-items:center;
+    gap:12px;
+    flex-wrap:wrap;
+  }
+  .feedback{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13px;
+    color:var(--ok);
+    min-height:18px;
+  }
+  .feedback.error{ color:var(--red); }
+
+  button.primary{
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:600;
+    font-size:14.5px;
+    background:var(--amber);
+    color:var(--ink-deep);
+    border:none;
+    padding:11px 22px;
+    border-radius:6px;
+    cursor:pointer;
+    transition:transform .15s ease, box-shadow .15s ease;
+  }
+  button.primary:hover:not(:disabled){ transform:translateY(-1px); box-shadow:0 6px 18px rgba(242,183,5,0.25);}
+  button.primary:disabled{ opacity:.35; cursor:not-allowed; }
+
+  button.ghost{
+    font-family:'IBM Plex Mono',monospace;
+    font-size:13px;
+    background:transparent;
+    border:1px solid var(--panel-border);
+    color:var(--paper-line-dim);
+    padding:10px 16px;
+    border-radius:6px;
+    cursor:pointer;
+  }
+  button.ghost:hover{ border-color:var(--cyan); color:var(--cyan); }
+
+  .final-panel{ display:none; }
+  .final-panel.show{ display:block; }
+  .proof-line{
+    font-family:'Inter',sans-serif;
+    font-size:15px;
+    line-height:1.9;
+    padding:10px 0;
+    border-bottom:1px dashed var(--panel-border);
+  }
+  .proof-line:last-child{ border-bottom:none; }
+  .proof-line .num{
+    font-family:'IBM Plex Mono',monospace;
+    color:var(--cyan);
+    margin-right:10px;
+    font-size:12.5px;
+  }
+  .conclusion-banner{
+    margin-top:16px;
+    background:rgba(229,72,77,0.1);
+    border:1px solid rgba(229,72,77,0.4);
+    color:#ffb3b5;
+    font-family:'Space Grotesk',sans-serif;
+    font-weight:600;
+    font-size:17px;
+    text-align:center;
+    padding:16px;
+    border-radius:8px;
+  }
+
+  @media (prefers-reduced-motion: reduce){
+    *{ animation:none !important; transition:none !important; }
+  }
+</style>
+</head>
+<body>
+<div class="wrap">
+
+  <header class="top">
+    <div>
+      <div class="sheet-label">Geometria Espacial · Determinação de Plano</div>
+      <h1>Por duas retas paralelas passa um único plano</h1>
+      <div class="subtitle">Complete a demonstração, prancha por prancha.</div>
+    </div>
+    <div class="tabs" id="tabs"></div>
+  </header>
+
+  <main id="game">
+    <div class="scene-eyebrow" id="sceneEyebrow"></div>
+    <h2 class="scene-title" id="sceneTitle"></h2>
+
+    <div class="board">
+      <svg id="diagram" viewBox="0 0 640 340" xmlns="http://www.w3.org/2000/svg">
+        <g id="planeAlpha" class="diagram-group">
+          <polygon points="70,190 380,145 420,255 120,300" fill="rgba(127,196,255,0.06)" stroke="#eaf2ff" stroke-width="1.4"/>
+          <text x="382" y="140" font-family="IBM Plex Mono" font-size="15" fill="#7fc4ff" font-style="italic">α</text>
+        </g>
+
+        <g id="lineR" class="diagram-group">
+          <line x1="95" y1="235" x2="400" y2="197" stroke="#eaf2ff" stroke-width="2.4"/>
+          <text x="405" y="197" font-family="IBM Plex Mono" font-size="14" fill="#eaf2ff">r</text>
+        </g>
+        <g id="lineS" class="diagram-group">
+          <line x1="115" y1="272" x2="420" y2="234" stroke="#eaf2ff" stroke-width="2.4"/>
+          <text x="425" y="234" font-family="IBM Plex Mono" font-size="14" fill="#eaf2ff">s</text>
+        </g>
+
+        <g id="pointA" class="diagram-group hidden">
+          <circle cx="270" cy="252" r="4.5" fill="#f2b705"/>
+          <text x="278" y="246" font-family="IBM Plex Mono" font-size="14" fill="#f2b705">A</text>
+        </g>
+
+        <g id="exteriorHint" class="diagram-group hidden">
+          <line x1="270" y1="252" x2="278" y2="212" stroke="#f2b705" stroke-width="1.2" stroke-dasharray="4 4"/>
+          <text x="286" y="212" font-family="IBM Plex Mono" font-size="11" fill="#f2b705">A ∉ r</text>
+        </g>
+
+        <g id="planeAlphaPrime" class="diagram-group hidden">
+          <polygon points="55,120 400,80 445,220 130,260" fill="none" stroke="#7fc4ff" stroke-width="1.4" stroke-dasharray="6 5"/>
+          <text x="405" y="76" font-family="IBM Plex Mono" font-size="15" fill="#7fc4ff" font-style="italic">α′</text>
+        </g>
+
+        <g id="theoremBadge" class="diagram-group hidden">
+          <rect x="235" y="30" width="150" height="28" rx="14" fill="rgba(242,183,5,0.15)" stroke="#f2b705"/>
+          <text x="310" y="49" text-anchor="middle" font-family="IBM Plex Mono" font-size="12" fill="#f2b705">Teorema A2-2</text>
+        </g>
+
+        <g id="mergeGlow" class="diagram-group hidden">
+          <polygon points="70,190 380,145 420,255 120,300" fill="none" stroke="#5fd0a0" stroke-width="2.5">
+            <animate attributeName="opacity" values="0.2;1;0.2" dur="1.6s" repeatCount="indefinite"/>
+          </polygon>
+          <text x="450" y="300" font-family="IBM Plex Mono" font-size="13" fill="#5fd0a0">α′ = α</text>
+        </g>
+
+        <g id="conclusionMark" class="diagram-group hidden">
+          <text x="200" y="325" font-family="Space Grotesk" font-weight="600" font-size="15" fill="#ffb3b5">único plano contendo r e s</text>
+        </g>
+      </svg>
+    </div>
+
+    <div class="legend-panel">
+      <div class="legend-text" id="legendText"></div>
+      <div class="bank-label">Banco de termos — arraste até a lacuna correspondente</div>
+      <div class="word-bank" id="wordBank"></div>
+      <div class="controls">
+        <div>
+          <button class="primary" id="checkBtn">Verificar</button>
+          <button class="ghost" id="resetBtn">Limpar</button>
+        </div>
+        <div class="feedback" id="feedback"></div>
+        <button class="primary" id="nextBtn" disabled>Próxima prancha →</button>
+      </div>
+    </div>
+  </main>
+
+  <section class="legend-panel final-panel" id="finalPanel">
+    <div class="scene-eyebrow">Demonstração completa</div>
+    <h2 class="scene-title" style="margin-bottom:6px;">Por duas retas paralelas passa um único plano</h2>
+    <div id="fullProof"></div>
+    <div class="conclusion-banner">Por duas retas paralelas passa um único plano.</div>
+    <div class="controls" style="margin-top:18px;">
+      <button class="ghost" id="replayBtn">↺ Refazer a demonstração</button>
+    </div>
+  </section>
+
+</div>
+
+<script>
+const scenes = [
+  {
+    eyebrow: "Prancha 1 — Existência",
+    title: "Existe um plano contendo r e s",
+    show: ["planeAlpha","lineR","lineS"],
+    parts: [
+      "Sejam r e s duas retas ",
+      {id:"b1", answer:"paralelas"},
+      ". Da definição de retas paralelas, existe um plano ",
+      {id:"b2", answer:"α"},
+      " tal que r ⊂ α e s ⊂ α."
+    ],
+    bank: ["paralelas","α","concorrentes","β"]
+  },
+  {
+    eyebrow: "Prancha 2 — Ponto auxiliar",
+    title: "Escolha de um ponto sobre s",
+    show: ["planeAlpha","lineR","lineS","pointA"],
+    parts: [
+      "Consideremos A um ponto qualquer sobre a reta ",
+      {id:"b1", answer:"s"},
+      "."
+    ],
+    bank: ["s","r","α"]
+  },
+  {
+    eyebrow: "Prancha 3 — A é exterior a r",
+    title: "A não pertence a r",
+    show: ["planeAlpha","lineR","lineS","pointA","exteriorHint"],
+    parts: [
+      "Como r e s são paralelas, elas não se ",
+      {id:"b1", answer:"intersectam"},
+      "; logo, o ponto A não pertence à reta ",
+      {id:"b2", answer:"r"},
+      ", ou seja, A é exterior a r."
+    ],
+    bank: ["intersectam","r","coincidem","s"]
+  },
+  {
+    eyebrow: "Prancha 4 — Um plano hipotético",
+    title: "Suponha um outro plano α′ contendo r e s",
+    show: ["planeAlpha","lineR","lineS","pointA","planeAlphaPrime"],
+    parts: [
+      "Seja α′ um outro plano contendo as retas r e s. Como A ∈ s, também temos A ∈ ",
+      {id:"b1", answer:"α′"},
+      "."
+    ],
+    bank: ["α′","α","r"]
+  },
+  {
+    eyebrow: "Prancha 5 — O argumento decisivo",
+    title: "Aplicando o Teorema A2-2",
+    show: ["planeAlpha","lineR","lineS","pointA","planeAlphaPrime","theoremBadge"],
+    parts: [
+      "Os planos α e α′ contêm a reta r e o ponto A, exterior a ela. Pelo ",
+      {id:"b1", answer:"Teorema A2-2"},
+      ", o plano determinado por uma reta e um ponto exterior a ela é ",
+      {id:"b2", answer:"único"},
+      "."
+    ],
+    bank: ["Teorema A2-2","único","Teorema A2-1","infinito"]
+  },
+  {
+    eyebrow: "Prancha 6 — Unicidade",
+    title: "Os dois planos coincidem",
+    show: ["planeAlpha","lineR","lineS","pointA","planeAlphaPrime","mergeGlow"],
+    parts: [
+      "Como o plano determinado por r e A é único, e ambos α e α′ o contêm, concluímos que α′ = ",
+      {id:"b1", answer:"α"},
+      "."
+    ],
+    bank: ["α","α′","s"]
+  },
+  {
+    eyebrow: "Prancha 7 — Conclusão",
+    title: "O resultado está demonstrado",
+    show: ["planeAlpha","lineR","lineS","pointA","conclusionMark"],
+    parts: [
+      "Conclusão: por duas retas ",
+      {id:"b1", answer:"paralelas"},
+      " passa um único ",
+      {id:"b2", answer:"plano"},
+      "."
+    ],
+    bank: ["paralelas","plano","coincidentes","ponto"]
+  }
+];
+
+let current = 0;
+const completed = new Array(scenes.length).fill(false);
+let filled = {};
+
+const allGroups = ["planeAlpha","lineR","lineS","pointA","exteriorHint","planeAlphaPrime","theoremBadge","mergeGlow","conclusionMark"];
+
+function shuffle(arr){
+  const a = [...arr];
+  for(let i=a.length-1;i>0;i--){
+    const j = Math.floor(Math.random()*(i+1));
+    [a[i],a[j]] = [a[j],a[i]];
+  }
+  return a;
+}
+
+function renderTabs(){
+  const tabs = document.getElementById('tabs');
+  tabs.innerHTML = '';
+  scenes.forEach((s,i)=>{
+    const t = document.createElement('div');
+    t.className = 'tab' + (completed[i] ? ' done' : '') + (i===current ? ' current' : '');
+    t.textContent = i+1;
+    tabs.appendChild(t);
+  });
+}
+
+function renderDiagram(){
+  const scene = scenes[current];
+  allGroups.forEach(g=>{
+    const el = document.getElementById(g);
+    if(!el) return;
+    if(scene.show.includes(g)) el.classList.remove('hidden');
+    else el.classList.add('hidden');
+  });
+}
+
+function renderLegend(){
+  const scene = scenes[current];
+  const legend = document.getElementById('legendText');
+  legend.innerHTML = '';
+  scene.parts.forEach(part=>{
+    if(typeof part === 'string'){
+      legend.appendChild(document.createTextNode(part));
+    } else {
+      const span = document.createElement('span');
+      span.className = 'blank';
+      span.dataset.blankId = part.id;
+      span.dataset.answer = part.answer;
+      span.textContent = filled[part.id] || '';
+      span.addEventListener('click', ()=>clearBlank(part.id));
+      legend.appendChild(span);
+      if(filled[part.id]) span.classList.add('filled');
+    }
+  });
+}
+
+function renderBank(){
+  const scene = scenes[current];
+  const bank = document.getElementById('wordBank');
+  bank.innerHTML = '';
+  const usedWords = Object.values(filled);
+  scene._order = scene._order || shuffle(scene.bank);
+  scene._order.forEach(word=>{
+    const chip = document.createElement('button');
+    chip.className = 'chip';
+    chip.type = 'button';
+    chip.textContent = word;
+    if(usedWords.includes(word)) chip.classList.add('used');
+    attachDrag(chip, word);
+    bank.appendChild(chip);
+  });
+}
+
+function placeWord(word, blankId){
+  const scene = scenes[current];
+  const target = blankId
+    ? scene.parts.find(p => typeof p !== 'string' && p.id === blankId && !filled[p.id])
+    : scene.parts.find(p => typeof p !== 'string' && !filled[p.id]);
+  if(!target) return false;
+  filled[target.id] = word;
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('feedback').className = 'feedback';
+  renderLegend();
+  renderBank();
+  return true;
+}
+
+// --- Drag and drop (pointer events, works for mouse + touch) ---
+let dragState = null;
+
+function attachDrag(chip, word){
+  chip.addEventListener('pointerdown', (e)=>{
+    if(chip.classList.contains('used')) return;
+    e.preventDefault();
+    const rect = chip.getBoundingClientRect();
+    dragState = {
+      word,
+      startX: e.clientX,
+      startY: e.clientY,
+      offsetX: e.clientX - rect.left,
+      offsetY: e.clientY - rect.top,
+      width: rect.width,
+      height: rect.height,
+      moved: false,
+      sourceChip: chip
+    };
+    chip.setPointerCapture(e.pointerId);
+  });
+
+  chip.addEventListener('pointermove', (e)=>{
+    if(!dragState || dragState.sourceChip !== chip) return;
+    const dx = e.clientX - dragState.startX;
+    const dy = e.clientY - dragState.startY;
+    if(!dragState.moved && Math.hypot(dx,dy) > 5){
+      dragState.moved = true;
+      dragState.ghost = chip.cloneNode(true);
+      dragState.ghost.classList.add('dragging');
+      dragState.ghost.style.left = (rect0(chip).left) + 'px';
+      dragState.ghost.style.top = (rect0(chip).top) + 'px';
+      dragState.ghost.style.width = dragState.width + 'px';
+      document.body.appendChild(dragState.ghost);
+      chip.style.opacity = '0.25';
+    }
+    if(dragState.moved && dragState.ghost){
+      dragState.ghost.style.left = (e.clientX - dragState.offsetX) + 'px';
+      dragState.ghost.style.top = (e.clientY - dragState.offsetY) + 'px';
+      document.querySelectorAll('.blank').forEach(b=>b.classList.remove('drag-over'));
+      const under = document.elementFromPoint(e.clientX, e.clientY);
+      const blank = under && under.closest('.blank');
+      if(blank && !blank.classList.contains('filled')){
+        blank.classList.add('drag-over');
+      }
+    }
+  });
+
+  chip.addEventListener('pointerup', (e)=>{
+    if(!dragState || dragState.sourceChip !== chip) return;
+    chip.style.opacity = '';
+    document.querySelectorAll('.blank').forEach(b=>b.classList.remove('drag-over'));
+    if(dragState.moved){
+      const under = document.elementFromPoint(e.clientX, e.clientY);
+      const blank = under && under.closest('.blank');
+      if(dragState.ghost) dragState.ghost.remove();
+      if(blank && !blank.classList.contains('filled')){
+        placeWord(dragState.word, blank.dataset.blankId);
+      }
+    } else {
+      // simple tap/click: place in next empty blank
+      placeWord(dragState.word);
+    }
+    dragState = null;
+  });
+
+  chip.addEventListener('pointercancel', ()=>{
+    if(dragState && dragState.ghost) dragState.ghost.remove();
+    if(dragState && dragState.sourceChip) dragState.sourceChip.style.opacity = '';
+    dragState = null;
+  });
+}
+
+function rect0(el){ return el.getBoundingClientRect(); }
+
+function clearBlank(blankId){
+  if(filled[blankId]){
+    delete filled[blankId];
+    renderLegend();
+    renderBank();
+    document.getElementById('nextBtn').disabled = true;
+  }
+}
+
+function resetScene(){
+  filled = {};
+  renderLegend();
+  renderBank();
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('nextBtn').disabled = true;
+}
+
+function checkAnswers(){
+  const scene = scenes[current];
+  const blanks = scene.parts.filter(p => typeof p !== 'string');
+  let allCorrect = true;
+  blanks.forEach(b=>{
+    const el = document.querySelector('.blank[data-blank-id="'+b.id+'"]');
+    if(!filled[b.id]){ allCorrect = false; return; }
+    if(filled[b.id] === b.answer){
+      el.classList.add('correct');
+      el.classList.remove('wrong');
+    } else {
+      el.classList.add('wrong');
+      el.classList.remove('correct');
+      allCorrect = false;
+    }
+  });
+  const feedback = document.getElementById('feedback');
+  if(blanks.some(b=>!filled[b.id])){
+    feedback.textContent = 'Preencha todas as lacunas antes de verificar.';
+    feedback.className = 'feedback error';
+    return;
+  }
+  if(allCorrect){
+    feedback.textContent = '✓ Correto — prancha validada.';
+    feedback.className = 'feedback';
+    completed[current] = true;
+    renderTabs();
+    document.getElementById('nextBtn').disabled = false;
+  } else {
+    feedback.textContent = 'Alguma lacuna está incorreta. Ajuste e tente de novo.';
+    feedback.className = 'feedback error';
+    setTimeout(()=>{
+      document.querySelectorAll('.blank.wrong').forEach(el=>{
+        const id = el.dataset.blankId;
+        delete filled[id];
+      });
+      renderLegend();
+      renderBank();
+    }, 700);
+  }
+}
+
+function goNext(){
+  if(current < scenes.length - 1){
+    current++;
+    resetScene();
+    renderScene();
+  } else {
+    showFinal();
+  }
+}
+
+function renderScene(){
+  const scene = scenes[current];
+  document.getElementById('sceneEyebrow').textContent = scene.eyebrow;
+  document.getElementById('sceneTitle').textContent = scene.title;
+  renderDiagram();
+  renderLegend();
+  renderBank();
+  renderTabs();
+  document.getElementById('nextBtn').textContent = current === scenes.length - 1 ? 'Concluir demonstração →' : 'Próxima prancha →';
+  document.getElementById('nextBtn').disabled = !completed[current];
+  document.getElementById('feedback').textContent = '';
+  document.getElementById('game').style.display = '';
+  document.getElementById('finalPanel').classList.remove('show');
+}
+
+function showFinal(){
+  document.getElementById('game').style.display = 'none';
+  const finalPanel = document.getElementById('finalPanel');
+  const fullProof = document.getElementById('fullProof');
+  fullProof.innerHTML = '';
+  scenes.forEach((scene,i)=>{
+    const line = document.createElement('div');
+    line.className = 'proof-line';
+    const num = document.createElement('span');
+    num.className = 'num';
+    num.textContent = String(i+1).padStart(2,'0');
+    line.appendChild(num);
+    scene.parts.forEach(part=>{
+      if(typeof part === 'string'){
+        line.appendChild(document.createTextNode(part));
+      } else {
+        const strong = document.createElement('strong');
+        strong.style.color = '#f2b705';
+        strong.textContent = part.answer;
+        line.appendChild(strong);
+      }
+    });
+    fullProof.appendChild(line);
+  });
+  finalPanel.classList.add('show');
+}
+
+document.getElementById('checkBtn').addEventListener('click', checkAnswers);
+document.getElementById('resetBtn').addEventListener('click', resetScene);
+document.getElementById('nextBtn').addEventListener('click', goNext);
+document.getElementById('replayBtn').addEventListener('click', ()=>{
+  current = 0;
+  completed.fill(false);
+  resetScene();
+  renderScene();
+});
+
+renderScene();
+</script>
+</body>
+</html>
